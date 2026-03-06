@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investment Portfolio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root{--navy:#0a1628;--navy2:#0f2040;--gold:#c9a84c;--gold2:#e8c96b;--green:#2ecc71;--red:#e74c3c;--white:#f8f6f0;--muted:#8a9bb5;--card:#111e33;--border:#1e3050;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--white);min-height:100vh;font-size:14px;}
+header{background:var(--navy2);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+header h1{font-family:'DM Serif Display',serif;font-size:20px;color:var(--gold);}
+header span{font-size:12px;color:var(--muted);}
+.tabs{display:flex;background:var(--navy2);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{padding:12px 16px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all .2s;}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.page{display:none;padding:16px;}
+.page.active{display:block;}
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.card-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.card-value{font-family:'DM Serif Display',serif;font-size:20px;color:var(--white);}
+.card-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.positive{color:var(--green)!important;}
+.negative{color:var(--red)!important;}
+.charts-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:16px;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.chart-title{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;font-weight:600;}
+.section-title{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:10px;}
+.table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:14px;}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px;}
+th{background:var(--navy2);color:var(--muted);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.4px;padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);}
+td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--white);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(201,168,76,.04);}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;}
+.badge-green{background:rgba(46,204,113,.15);color:var(--green);}
+.badge-red{background:rgba(231,76,60,.15);color:var(--red);}
+.action-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;transition:all .2s;display:inline-block;}
+.action-btn:hover{border-color:var(--gold);color:var(--gold);}
+.action-btn.danger:hover{border-color:var(--red);color:var(--red);}
+.td-actions{display:flex;flex-direction:column;gap:4px;min-width:50px;}
+.add-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(201,168,76,.08);border:1px dashed var(--gold);color:var(--gold);padding:10px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;width:100%;margin-bottom:12px;}
+.add-btn:hover{background:rgba(201,168,76,.18);}
+.month-section{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;}
+.month-header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;background:var(--navy2);}
+.month-header h3{font-size:14px;font-weight:600;color:var(--gold);}
+.month-total{font-size:13px;font-weight:600;color:var(--white);}
+.month-body{padding:10px 14px;}
+.income-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.income-row:last-child{border-bottom:none;}
+.income-label{color:var(--muted);}
+.income-value{color:var(--white);font-weight:500;}
+.edit-tap{cursor:pointer;display:flex;align-items:center;gap:5px;}
+.edit-tap:hover .income-value{color:var(--gold);}
+.ei{font-size:10px;opacity:0;transition:opacity .2s;}
+.edit-tap:hover .ei{opacity:1;}
+.ytd-banner{background:linear-gradient(135deg,var(--card),var(--navy2));border:1px solid var(--gold);border-radius:10px;padding:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+.ytd-label{font-size:12px;color:var(--muted);margin-bottom:4px;}
+.ytd-value{font-family:'DM Serif Display',serif;font-size:24px;color:var(--gold);}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--navy2);border:1px solid var(--border);border-radius:16px 16px 0 0;width:100%;max-width:480px;padding:20px 20px 32px;animation:slideUp .22s ease;max-height:90vh;overflow-y:auto;}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-drag{width:40px;height:4px;background:var(--border);border-radius:4px;margin:0 auto 16px;}
+.modal-title{font-family:'DM Serif Display',serif;font-size:18px;color:var(--gold);margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--muted);margin-bottom:18px;}
+.form-group{margin-bottom:13px;}
+.form-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;display:block;}
+.form-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--white);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--gold);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-actions{display:flex;gap:10px;margin-top:18px;}
+.btn{flex:1;padding:12px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;}
+.btn-primary{background:var(--gold);color:var(--navy);}
+.btn-primary:hover{background:var(--gold2);}
+.btn-danger{background:rgba(231,76,60,.15);color:var(--red);border:1px solid rgba(231,76,60,.3);}
+.btn-danger:hover{background:rgba(231,76,60,.3);}
+.btn-secondary{background:var(--card);color:var(--white);border:1px solid var(--border);}
+.btn-secondary:hover{border-color:var(--gold);}
+.toggle-row{display:flex;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:5px;}
+.toggle-opt{flex:1;padding:9px;text-align:center;font-size:13px;cursor:pointer;color:var(--muted);transition:all .2s;}
+.toggle-opt.sel{background:var(--gold);color:var(--navy);font-weight:600;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📈 My Portfolio</h1>
+  <span id="lastUpdated">—</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('overview')">Overview</div>
+  <div class="tab" onclick="showTab('equities')">NSE Equities</div>
+  <div class="tab" onclick="showTab('etfs')">Global ETFs</div>
+  <div class="tab" onclick="showTab('bonds')">T-Bonds</div>
+  <div class="tab" onclick="showTab('income')">Income</div>
+</div>
+
+<!-- OVERVIEW -->
+<div id="page-overview" class="page active">
+  <div class="summary-grid">
+    <div class="card"><div class="card-label">Total Portfolio</div><div class="card-value" id="ov-total">—</div><div class="card-sub">KES</div></div>
+    <div class="card"><div class="card-label">Total Invested</div><div class="card-value" id="ov-invested">—</div><div class="card-sub">KES</div></div>
+    <div class="card"><div class="card-label">Total Gain/Loss</div><div class="card-value" id="ov-gain">—</div><div class="card-sub" id="ov-gainpct">—</div></div>
+    <div class="card"><div class="card-label">Annual Income Est.</div><div class="card-value" id="ov-income">—</div><div class="card-sub">KES/yr</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Portfolio Allocation</div><div style="position:relative;height:250px"><canvas id="allocationChart"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Equity: Cost vs Value</div><div style="position:relative;height:220px"><canvas id="equityPerfChart"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Monthly Income (YTD)</div><div style="position:relative;height:220px"><canvas id="incomeChart"></canvas></div></div>
+  </div>
+</div>
+
+<!-- NSE EQUITIES -->
+<div id="page-equities" class="page">
+  <div class="summary-grid">
+    <div class="card"><div class="card-label">Current Value</div><div class="card-value" id="eq-value">—</div></div>
+    <div class="card"><div class="card-label">Total Gain/Loss</div><div class="card-value" id="eq-gain">—</div><div class="card-sub" id="eq-gainpct">—</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Holdings Breakdown</div><div style="position:relative;height:220px"><canvas id="equityAllocChart"></canvas></div></div>
+  </div>
+  <div class="section-title">Holdings</div>
+  <button class="add-btn" onclick="openEquityModal()">＋ Add New Stock</button>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Stock</th><th>Shares</th><th>Cost (KES)</th><th>Price</th><th>Value</th><th>G/L</th><th></th></tr></thead>
+      <tbody id="equityTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- GLOBAL ETFs -->
+<div id="page-etfs" class="page">
+  <div class="summary-grid" id="etf-summary-cards"></div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-label">Mutual Fund</div>
+    <div class="card-value" id="mf-value">—</div>
+    <div class="card-sub">KES</div>
+    <button class="action-btn" style="margin-top:10px" onclick="openMFModal()">✏️ Edit Value</button>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">ETF Simulated 5-Year Growth ($1,000)</div><div style="position:relative;height:230px"><canvas id="etfChart"></canvas></div></div>
+  </div>
+  <div class="section-title">ETF Holdings</div>
+  <button class="add-btn" onclick="openEtfModal()">＋ Add New ETF</button>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ticker</th><th>Name</th><th>Shares</th><th>Buy $</th><th>Curr $</th><th>Value $</th><th>G/L</th><th></th></tr></thead>
+      <tbody id="etfTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- T-BONDS -->
+<div id="page-bonds" class="page">
+  <div class="summary-grid">
+    <div class="card"><div class="card-label">Total Face Value</div><div class="card-value" id="bond-face">—</div></div>
+    <div class="card"><div class="card-label">Annual Coupon (Net)</div><div class="card-value" id="bond-coupon">—</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Coupon Contribution per Bond</div><div style="position:relative;height:220px"><canvas id="bondChart"></canvas></div></div>
+  </div>
+  <div class="section-title">Bond Holdings</div>
+  <button class="add-btn" onclick="openBondModal()">＋ Add New Bond</button>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Bond</th><th>Face Value</th><th>Rate</th><th>Tax</th><th>Annual Coupon</th><th></th></tr></thead>
+      <tbody id="bondTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- INCOME TRACKER -->
+<div id="page-income" class="page">
+  <div class="ytd-banner">
+    <div><div class="ytd-label">YTD Income</div><div class="ytd-value" id="ytd-total">—</div></div>
+    <div style="text-align:right"><div class="ytd-label">Annual Target</div><div style="font-size:18px;font-weight:600;color:var(--white)" id="ytd-target">—</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Income by Category (YTD)</div><div style="position:relative;height:220px"><canvas id="incomeCategoryChart"></canvas></div></div>
+  </div>
+  <div class="section-title">Monthly Breakdown</div>
+  <button class="add-btn" onclick="openAddMonthModal()">＋ Add Month</button>
+  <div id="income-months"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="mainModal" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <div class="modal-title" id="mTitle"></div>
+    <div class="modal-sub" id="mSub"></div>
+    <div id="mBody"></div>
+    <div class="modal-actions" id="mActions"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════ DATA ══════════════════════════════════
+const STORAGE_KEY = 'portfolio-v1';
+
+const defaultData = {
+  lastUpdated: new Date().toLocaleDateString('en-GB'),
+  equities: [
+    {ticker:'BAT',  name:'BAT Kenya',          shares:60,   cost:72000,  price:390},
+    {ticker:'CARB', name:'Carbacid',            shares:209,  cost:15000,  price:11.85},
+    {ticker:'EQT',  name:'Equity Group',        shares:1000, cost:40000,  price:57.50},
+    {ticker:'SBIC', name:'Stanbic Bank',        shares:111,  cost:10000,  price:95.50},
+    {ticker:'SCBK', name:'Standard Chartered',  shares:1017, cost:208000, price:216},
+    {ticker:'SCOM', name:'Safaricom',           shares:1342, cost:116108, price:21.25},
+  ],
+  etfs: [
+    {ticker:'VOO',  name:'Vanguard S&P 500 ETF',   shares:0, buyPrice:631.28, price:631.28},
+    {ticker:'QQQM', name:'Invesco Nasdaq-100 ETF',  shares:0, buyPrice:247.84, price:247.84},
+  ],
+  mutualFund: 365000,
+  bonds: [
+    {name:'IFB1/2023/017', face:500000, rate:14.399, taxFree:true},
+    {name:'IFB1/2022/019', face:300000, rate:12.97,  taxFree:true},
+    {name:'FXD1/2022/015', face:300000, rate:13.50,  taxFree:false},
+    {name:'FXD1/2018/025', face:300000, rate:14.188, taxFree:false},
+  ],
+  incomeMonths: [
+    {month:'Jan 2025', bondCoupon:21250,  dividends:0,     mmf:4800, other:0,    divNotes:''},
+    {month:'Feb 2025', bondCoupon:0,      dividends:15400, mmf:4800, other:0,    divNotes:'BAT Dividend'},
+    {month:'Mar 2025', bondCoupon:37500,  dividends:8500,  mmf:4800, other:5000, divNotes:'CARB Interim'},
+    {month:'Apr 2025', bondCoupon:21250,  dividends:95000, mmf:4800, other:0,    divNotes:'SCBK Final FY2024'},
+    {month:'May 2025', bondCoupon:0,      dividends:0,     mmf:4800, other:0,    divNotes:''},
+    {month:'Jun 2025', bondCoupon:37500,  dividends:0,     mmf:4800, other:0,    divNotes:''},
+    {month:'Jul 2025', bondCoupon:21250,  dividends:0,     mmf:4800, other:0,    divNotes:''},
+    {month:'Aug 2025', bondCoupon:0,      dividends:0,     mmf:4800, other:0,    divNotes:''},
+    {month:'Sep 2025', bondCoupon:37500,  dividends:0,     mmf:4800, other:0,    divNotes:''},
+    {month:'Oct 2025', bondCoupon:21250,  dividends:0,     mmf:4800, other:0,    divNotes:''},
+    {month:'Nov 2025', bondCoupon:0,      dividends:0,     mmf:4800, other:0,    divNotes:''},
+    {month:'Dec 2025', bondCoupon:37500,  dividends:0,     mmf:4800, other:0,    divNotes:''},
+  ]
+};
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      return {
+        lastUpdated:   s.lastUpdated   || defaultData.lastUpdated,
+        equities:      s.equities      || defaultData.equities,
+        etfs:          s.etfs          || defaultData.etfs,
+        mutualFund:    s.mutualFund    !== undefined ? s.mutualFund : defaultData.mutualFund,
+        bonds:         s.bonds         || defaultData.bonds,
+        incomeMonths:  s.incomeMonths  || defaultData.incomeMonths,
+      };
+    }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(defaultData));
+}
+
+function saveData(){
+  portfolio.lastUpdated = new Date().toLocaleDateString('en-GB');
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolio)); }catch(e){}
+  document.getElementById('lastUpdated').textContent = 'Updated: ' + portfolio.lastUpdated;
+}
+
+let portfolio = loadData();
+
+// ═══════════════════════════════ UTILS ════════════════════════════════════
+function fmt(n, d=0){
+  if(n===undefined||n===null||isNaN(n)) return '—';
+  return n.toLocaleString('en-KE',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function pct(a,b){ return b ? (a-b)/b*100 : 0; }
+function cc(n){ return n>=0 ? 'positive' : 'negative'; }
+
+const COLORS = ['#c9a84c','#3498db','#2ecc71','#e74c3c','#9b59b6','#1abc9c','#e67e22','#f39c12','#16a085'];
+const charts = {};
+function dc(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+
+// ═══════════════════════════════ TABS ════════════════════════════════════
+function showTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', ['overview','equities','etfs','bonds','income'][i] === name);
+  });
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const fn = {
+    overview: ()=>{ renderOverview(); renderOverviewCharts(); },
+    equities: ()=>{ renderEquities(); renderEquityCharts(); },
+    etfs:     ()=>{ renderEtfs(); renderEtfChart(); },
+    bonds:    ()=>{ renderBonds(); renderBondChart(); },
+    income:   ()=>{ renderIncomeTracker(); renderIncomeCategoryChart(); }
+  };
+  if(fn[name]) fn[name]();
+}
+
+// ═══════════════════════════════ CALCS ════════════════════════════════════
+function calcEquities(){
+  let cost=0, val=0;
+  portfolio.equities.forEach(e=>{ e._v=e.shares*e.price; cost+=e.cost; val+=e._v; });
+  return {cost, val, gl:val-cost};
+}
+function calcEtfs(){
+  let cost=0, val=0;
+  portfolio.etfs.forEach(e=>{ e._cost=e.shares*e.buyPrice; e._v=e.shares*e.price; cost+=e._cost; val+=e._v; });
+  return {cost, val, gl:val-cost};
+}
+function calcBondCoupon(){
+  return portfolio.bonds.reduce((s,b)=>{ const g=b.face*b.rate/100; return s+(b.taxFree?g:g*.85); },0);
+}
+function calcYTD(){
+  return portfolio.incomeMonths.reduce((s,m)=>s+m.bondCoupon+m.dividends+m.mmf+m.other, 0);
+}
+
+// ═══════════════════════════════ OVERVIEW ════════════════════════════════
+function renderOverview(){
+  const eq=calcEquities(), et=calcEtfs();
+  const bondFace = portfolio.bonds.reduce((s,b)=>s+b.face,0);
+  const total    = eq.val + bondFace + portfolio.mutualFund + et.val;
+  const invested = eq.cost + bondFace + portfolio.mutualFund + et.cost;
+  const gain     = total - invested;
+  const annualMMF = portfolio.incomeMonths.length
+    ? portfolio.incomeMonths.reduce((s,m)=>s+m.mmf,0)/portfolio.incomeMonths.length*12 : 0;
+  const annualIncome = calcBondCoupon() + annualMMF;
+
+  document.getElementById('ov-total').textContent    = 'KES '+fmt(total);
+  document.getElementById('ov-invested').textContent = 'KES '+fmt(invested);
+  const ge = document.getElementById('ov-gain');
+  ge.textContent  = (gain>=0?'+':'−')+'KES '+fmt(Math.abs(gain));
+  ge.className    = 'card-value '+cc(gain);
+  document.getElementById('ov-gainpct').textContent  = pct(total,invested).toFixed(2)+'%';
+  document.getElementById('ov-income').textContent   = 'KES '+fmt(annualIncome);
+  document.getElementById('lastUpdated').textContent = 'Updated: '+portfolio.lastUpdated;
+}
+
+function renderOverviewCharts(){
+  const eq=calcEquities();
+  const bondFace = portfolio.bonds.reduce((s,b)=>s+b.face,0);
+
+  dc('alloc');
+  charts['alloc'] = new Chart(document.getElementById('allocationChart'),{
+    type:'doughnut',
+    data:{
+      labels:['NSE Equities','Treasury Bonds','Mutual Fund'],
+      datasets:[{data:[eq.val,bondFace,portfolio.mutualFund],backgroundColor:['#c9a84c','#3498db','#2ecc71'],borderColor:'#0f2040',borderWidth:3,hoverOffset:8}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#8a9bb5',font:{size:11},padding:12}},tooltip:{callbacks:{label:c=>' KES '+fmt(c.raw)}}}}
+  });
+
+  dc('eqperf');
+  charts['eqperf'] = new Chart(document.getElementById('equityPerfChart'),{
+    type:'bar',
+    data:{
+      labels:portfolio.equities.map(e=>e.ticker),
+      datasets:[
+        {label:'Cost',  data:portfolio.equities.map(e=>e.cost),       backgroundColor:'rgba(52,152,219,.6)',borderRadius:4},
+        {label:'Value', data:portfolio.equities.map(e=>e.shares*e.price), backgroundColor:'rgba(201,168,76,.8)',borderRadius:4}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8a9bb5',font:{size:11}}}},scales:{x:{ticks:{color:'#8a9bb5'},grid:{color:'#1e3050'}},y:{ticks:{color:'#8a9bb5',callback:v=>'KES '+fmt(v)},grid:{color:'#1e3050'}}}}
+  });
+
+  dc('incBar');
+  charts['incBar'] = new Chart(document.getElementById('incomeChart'),{
+    type:'bar',
+    data:{
+      labels:portfolio.incomeMonths.map(m=>m.month.split(' ')[0]),
+      datasets:[
+        {label:'Bond',  data:portfolio.incomeMonths.map(m=>m.bondCoupon), backgroundColor:'rgba(52,152,219,.7)',borderRadius:3,stack:'s'},
+        {label:'Div',   data:portfolio.incomeMonths.map(m=>m.dividends),  backgroundColor:'rgba(201,168,76,.8)',borderRadius:3,stack:'s'},
+        {label:'MMF',   data:portfolio.incomeMonths.map(m=>m.mmf),        backgroundColor:'rgba(46,204,113,.7)',borderRadius:3,stack:'s'},
+        {label:'Other', data:portfolio.incomeMonths.map(m=>m.other),      backgroundColor:'rgba(155,89,182,.7)',borderRadius:3,stack:'s'},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8a9bb5',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#8a9bb5',font:{size:10}},grid:{color:'#1e3050'}},y:{ticks:{color:'#8a9bb5',callback:v=>'KES '+fmt(v)},grid:{color:'#1e3050'}}}}
+  });
+}
+
+// ═══════════════════════════════ EQUITIES ════════════════════════════════
+function renderEquities(){
+  const {val,cost,gl}=calcEquities();
+  document.getElementById('eq-value').textContent = 'KES '+fmt(val);
+  const ge=document.getElementById('eq-gain');
+  ge.textContent = (gl>=0?'+':'−')+'KES '+fmt(Math.abs(gl));
+  ge.className   = 'card-value '+cc(gl);
+  document.getElementById('eq-gainpct').textContent = pct(val,cost).toFixed(2)+'%';
+
+  const tbody=document.getElementById('equityTableBody');
+  tbody.innerHTML='';
+  portfolio.equities.forEach((e,i)=>{
+    const g=e._v-e.cost, gp=pct(e._v,e.cost);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><strong>${e.ticker}</strong><br><span style="color:var(--muted);font-size:11px">${e.name}</span></td>
+      <td>${fmt(e.shares)}</td>
+      <td>${fmt(e.cost)}</td>
+      <td class="edit-tap" onclick="openEquityModal(${i})">${fmt(e.price,2)} <span class="ei">✏️</span></td>
+      <td>${fmt(e._v)}</td>
+      <td class="${cc(g)}">${g>=0?'+':'−'}${fmt(Math.abs(g))}<br><span style="font-size:11px">${gp.toFixed(1)}%</span></td>
+      <td><div class="td-actions">
+        <button class="action-btn" onclick="openEquityModal(${i})">Edit</button>
+        <button class="action-btn danger" onclick="deleteEquity(${i})">Del</button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderEquityCharts(){
+  dc('eqalloc');
+  charts['eqalloc'] = new Chart(document.getElementById('equityAllocChart'),{
+    type:'doughnut',
+    data:{
+      labels:portfolio.equities.map(e=>e.ticker),
+      datasets:[{data:portfolio.equities.map(e=>e.shares*e.price),backgroundColor:COLORS,borderColor:'#0f2040',borderWidth:3,hoverOffset:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:'#8a9bb5',font:{size:11},padding:10}},tooltip:{callbacks:{label:c=>' KES '+fmt(c.raw)}}}}
+  });
+}
+
+let _editEqIdx=null;
+function openEquityModal(idx){
+  _editEqIdx = idx!==undefined ? idx : null;
+  const e = idx!==undefined ? portfolio.equities[idx] : null;
+  showModal(
+    e ? 'Edit Stock' : 'Add New Stock',
+    e ? e.ticker+' — '+e.name : 'Enter stock details',
+    `<div class="form-row">
+      <div class="form-group"><label class="form-label">Ticker</label><input class="form-input" id="f-ticker" value="${e?e.ticker:''}" placeholder="EQTY"></div>
+      <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="f-name" value="${e?e.name:''}" placeholder="Full name"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Shares</label><input class="form-input" type="number" id="f-shares" value="${e?e.shares:''}" placeholder="0"></div>
+      <div class="form-group"><label class="form-label">Total Cost (KES)</label><input class="form-input" type="number" id="f-cost" value="${e?e.cost:''}" placeholder="0"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Current Price (KES)</label><input class="form-input" type="number" id="f-price" value="${e?e.price:''}" placeholder="0.00"></div>`,
+    [
+      {label:'Cancel', cls:'btn-secondary', fn:'closeModal()'},
+      ...(e ? [{label:'Delete', cls:'btn-danger', fn:`deleteEquity(${idx})`}] : []),
+      {label:'Save', cls:'btn-primary', fn:'saveEquity()'}
+    ]
+  );
+}
+function saveEquity(){
+  const obj={
+    ticker: document.getElementById('f-ticker').value.trim().toUpperCase(),
+    name:   document.getElementById('f-name').value.trim(),
+    shares: parseFloat(document.getElementById('f-shares').value)||0,
+    cost:   parseFloat(document.getElementById('f-cost').value)||0,
+    price:  parseFloat(document.getElementById('f-price').value)||0,
+  };
+  if(!obj.ticker) return;
+  if(_editEqIdx!==null) portfolio.equities[_editEqIdx]=obj;
+  else portfolio.equities.push(obj);
+  saveData(); closeModal();
+  calcEquities(); renderEquities(); renderEquityCharts(); renderOverview();
+}
+function deleteEquity(idx){
+  if(!confirm('Delete '+portfolio.equities[idx].ticker+'?')) return;
+  portfolio.equities.splice(idx,1);
+  saveData(); closeModal();
+  calcEquities(); renderEquities(); renderEquityCharts(); renderOverview();
+}
+
+// ═══════════════════════════════ ETFs ════════════════════════════════════
+function renderEtfs(){
+  calcEtfs();
+  const sc=document.getElementById('etf-summary-cards');
+  sc.innerHTML='';
+  portfolio.etfs.forEach(e=>{
+    const g=e._v-e._cost, gp=pct(e._v,e._cost);
+    sc.innerHTML+=`<div class="card">
+      <div class="card-label">${e.ticker}</div>
+      <div class="card-value">$${fmt(e.price,2)}</div>
+      <div class="card-sub">${e.shares} sh · <span class="${cc(g)}">${g>=0?'+':'−'}${Math.abs(gp).toFixed(1)}%</span></div>
+    </div>`;
+  });
+  document.getElementById('mf-value').textContent = 'KES '+fmt(portfolio.mutualFund);
+
+  const tbody=document.getElementById('etfTableBody');
+  tbody.innerHTML='';
+  portfolio.etfs.forEach((e,i)=>{
+    const g=e._v-e._cost, gp=pct(e._v,e._cost);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><strong>${e.ticker}</strong></td>
+      <td style="font-size:12px;color:var(--muted)">${e.name}</td>
+      <td>${e.shares}</td>
+      <td>$${fmt(e.buyPrice,2)}</td>
+      <td class="edit-tap" onclick="openEtfModal(${i})">$${fmt(e.price,2)} <span class="ei">✏️</span></td>
+      <td>$${fmt(e._v,2)}</td>
+      <td class="${cc(g)}">${g>=0?'+':'−'}$${fmt(Math.abs(g),2)}<br><span style="font-size:11px">${gp.toFixed(1)}%</span></td>
+      <td><div class="td-actions">
+        <button class="action-btn" onclick="openEtfModal(${i})">Edit</button>
+        <button class="action-btn danger" onclick="deleteEtf(${i})">Del</button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderEtfChart(){
+  dc('etf');
+  const yrs=[0,1,2,3,4,5];
+  const ds=portfolio.etfs.map((e,i)=>({
+    label: e.ticker+' (~10%/yr)',
+    data:  yrs.map(y=>Math.round(1000*Math.pow(1.10,y))),
+    borderColor:COLORS[i], backgroundColor:COLORS[i]+'22',
+    borderWidth:2, tension:.4, fill:true, pointBackgroundColor:COLORS[i]
+  }));
+  charts['etf']=new Chart(document.getElementById('etfChart'),{
+    type:'line',
+    data:{labels:yrs.map(y=>2025+y), datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8a9bb5',font:{size:11}}}},scales:{x:{ticks:{color:'#8a9bb5'},grid:{color:'#1e3050'}},y:{ticks:{color:'#8a9bb5',callback:v=>'$'+v},grid:{color:'#1e3050'}}}}
+  });
+}
+
+let _editEtfIdx=null;
+function openEtfModal(idx){
+  _editEtfIdx = idx!==undefined ? idx : null;
+  const e = idx!==undefined ? portfolio.etfs[idx] : null;
+  showModal(
+    e ? 'Edit ETF' : 'Add New ETF',
+    e ? e.ticker+' — '+e.name : 'Enter ETF details',
+    `<div class="form-row">
+      <div class="form-group"><label class="form-label">Ticker</label><input class="form-input" id="f-eticker" value="${e?e.ticker:''}" placeholder="SPY"></div>
+      <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="f-ename" value="${e?e.name:''}" placeholder="Full name"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Shares Owned</label><input class="form-input" type="number" id="f-eshares" value="${e?e.shares:0}" placeholder="0"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Buy Price ($)</label><input class="form-input" type="number" id="f-ebuyprice" value="${e?e.buyPrice:''}" placeholder="0.00"></div>
+      <div class="form-group"><label class="form-label">Current Price ($)</label><input class="form-input" type="number" id="f-eprice" value="${e?e.price:''}" placeholder="0.00"></div>
+    </div>`,
+    [
+      {label:'Cancel', cls:'btn-secondary', fn:'closeModal()'},
+      ...(e ? [{label:'Delete', cls:'btn-danger', fn:`deleteEtf(${idx})`}] : []),
+      {label:'Save', cls:'btn-primary', fn:'saveEtf()'}
+    ]
+  );
+}
+function saveEtf(){
+  const obj={
+    ticker:    document.getElementById('f-eticker').value.trim().toUpperCase(),
+    name:      document.getElementById('f-ename').value.trim(),
+    shares:    parseFloat(document.getElementById('f-eshares').value)||0,
+    buyPrice:  parseFloat(document.getElementById('f-ebuyprice').value)||0,
+    price:     parseFloat(document.getElementById('f-eprice').value)||0,
+  };
+  if(!obj.ticker) return;
+  if(_editEtfIdx!==null) portfolio.etfs[_editEtfIdx]=obj;
+  else portfolio.etfs.push(obj);
+  saveData(); closeModal(); renderEtfs(); renderEtfChart(); renderOverview();
+}
+function deleteEtf(idx){
+  if(!confirm('Delete '+portfolio.etfs[idx].ticker+'?')) return;
+  portfolio.etfs.splice(idx,1);
+  saveData(); closeModal(); renderEtfs(); renderEtfChart(); renderOverview();
+}
+function openMFModal(){
+  showModal('Edit Mutual Fund','Update KES value',
+    `<div class="form-group"><label class="form-label">Current Value (KES)</label><input class="form-input" type="number" id="f-mf" value="${portfolio.mutualFund}"></div>`,
+    [{label:'Cancel',cls:'btn-secondary',fn:'closeModal()'},{label:'Save',cls:'btn-primary',fn:'saveMF()'}]
+  );
+}
+function saveMF(){
+  portfolio.mutualFund = parseFloat(document.getElementById('f-mf').value)||0;
+  saveData(); closeModal(); renderEtfs(); renderOverview();
+}
+
+// ═══════════════════════════════ BONDS ════════════════════════════════════
+function renderBonds(){
+  const face   = portfolio.bonds.reduce((s,b)=>s+b.face,0);
+  const coupon = calcBondCoupon();
+  document.getElementById('bond-face').textContent   = 'KES '+fmt(face);
+  document.getElementById('bond-coupon').textContent = 'KES '+fmt(coupon);
+
+  const tbody=document.getElementById('bondTableBody');
+  tbody.innerHTML='';
+  portfolio.bonds.forEach((b,i)=>{
+    const g=b.face*b.rate/100, net=b.taxFree?g:g*.85;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${b.name}</td>
+      <td>KES ${fmt(b.face)}</td>
+      <td>${b.rate}%</td>
+      <td><span class="badge ${b.taxFree?'badge-green':'badge-red'}">${b.taxFree?'Tax-Free':'Taxable'}</span></td>
+      <td>KES ${fmt(net)}</td>
+      <td><div class="td-actions">
+        <button class="action-btn" onclick="openBondModal(${i})">Edit</button>
+        <button class="action-btn danger" onclick="deleteBond(${i})">Del</button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderBondChart(){
+  dc('bond');
+  charts['bond']=new Chart(document.getElementById('bondChart'),{
+    type:'bar',
+    data:{
+      labels:portfolio.bonds.map(b=>b.name),
+      datasets:[{label:'Annual Coupon (KES)',data:portfolio.bonds.map(b=>{const g=b.face*b.rate/100;return b.taxFree?g:g*.85;}),backgroundColor:COLORS,borderRadius:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8a9bb5',font:{size:9}},grid:{color:'#1e3050'}},y:{ticks:{color:'#8a9bb5',callback:v=>'KES '+fmt(v)},grid:{color:'#1e3050'}}}}
+  });
+}
+
+let _editBondIdx=null, _bondTaxFree=true;
+function openBondModal(idx){
+  _editBondIdx = idx!==undefined ? idx : null;
+  const b = idx!==undefined ? portfolio.bonds[idx] : null;
+  _bondTaxFree = b ? b.taxFree : true;
+  showModal(
+    b ? 'Edit Bond' : 'Add New Bond',
+    b ? b.name : 'Enter bond details',
+    `<div class="form-group"><label class="form-label">Bond Name / ISIN</label><input class="form-input" id="f-bname" value="${b?b.name:''}" placeholder="IFB1/2024/010"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Face Value (KES)</label><input class="form-input" type="number" id="f-bface" value="${b?b.face:''}" placeholder="100000"></div>
+      <div class="form-group"><label class="form-label">Coupon Rate (%)</label><input class="form-input" type="number" id="f-brate" value="${b?b.rate:''}" placeholder="14.5"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Tax Status</label>
+      <div class="toggle-row">
+        <div class="toggle-opt ${_bondTaxFree?'sel':''}" id="tf-yes" onclick="setBondTax(true)">Tax-Free (IFB)</div>
+        <div class="toggle-opt ${!_bondTaxFree?'sel':''}" id="tf-no" onclick="setBondTax(false)">Taxable (FXD)</div>
+      </div>
+    </div>`,
+    [
+      {label:'Cancel', cls:'btn-secondary', fn:'closeModal()'},
+      ...(b ? [{label:'Delete', cls:'btn-danger', fn:`deleteBond(${idx})`}] : []),
+      {label:'Save', cls:'btn-primary', fn:'saveBond()'}
+    ]
+  );
+}
+function setBondTax(v){
+  _bondTaxFree=v;
+  document.getElementById('tf-yes').classList.toggle('sel',v);
+  document.getElementById('tf-no').classList.toggle('sel',!v);
+}
+function saveBond(){
+  const obj={
+    name:    document.getElementById('f-bname').value.trim(),
+    face:    parseFloat(document.getElementById('f-bface').value)||0,
+    rate:    parseFloat(document.getElementById('f-brate').value)||0,
+    taxFree: _bondTaxFree,
+  };
+  if(!obj.name) return;
+  if(_editBondIdx!==null) portfolio.bonds[_editBondIdx]=obj;
+  else portfolio.bonds.push(obj);
+  saveData(); closeModal(); renderBonds(); renderBondChart(); renderOverview();
+}
+function deleteBond(idx){
+  if(!confirm('Delete '+portfolio.bonds[idx].name+'?')) return;
+  portfolio.bonds.splice(idx,1);
+  saveData(); closeModal(); renderBonds(); renderBondChart(); renderOverview();
+}
+
+// ═══════════════════════════════ INCOME TRACKER ════════════════════════════
+function renderIncomeTracker(){
+  const ytd    = calcYTD();
+  const months = portfolio.incomeMonths.length||1;
+  const annual = calcBondCoupon() + portfolio.incomeMonths.reduce((s,m)=>s+m.mmf,0)/months*12;
+  document.getElementById('ytd-total').textContent  = 'KES '+fmt(ytd);
+  document.getElementById('ytd-target').textContent = 'KES '+fmt(annual);
+
+  const container=document.getElementById('income-months');
+  container.innerHTML='';
+  portfolio.incomeMonths.forEach((m,idx)=>{
+    const total=m.bondCoupon+m.dividends+m.mmf+m.other;
+    const d=document.createElement('div');
+    d.className='month-section';
+    d.innerHTML=`
+      <div class="month-header" onclick="toggleMonth(${idx})">
+        <h3>${m.month}</h3>
+        <span class="month-total">KES ${fmt(total)}</span>
+      </div>
+      <div class="month-body" id="mb-${idx}" style="display:none">
+        <div class="income-row">
+          <span class="income-label">Bond Coupons</span>
+          <span class="edit-tap" onclick="openIncomeFieldModal(${idx},'bondCoupon')">
+            <span class="income-value">KES ${fmt(m.bondCoupon)}</span><span class="ei">✏️</span>
+          </span>
+        </div>
+        <div class="income-row">
+          <span class="income-label">Dividends${m.divNotes?` <span style="color:var(--gold);font-size:11px">— ${m.divNotes}</span>`:''}
+          </span>
+          <span class="edit-tap" onclick="openIncomeFieldModal(${idx},'dividends')">
+            <span class="income-value">KES ${fmt(m.dividends)}</span><span class="ei">✏️</span>
+          </span>
+        </div>
+        <div class="income-row">
+          <span class="income-label">MMF Interest</span>
+          <span class="edit-tap" onclick="openIncomeFieldModal(${idx},'mmf')">
+            <span class="income-value">KES ${fmt(m.mmf)}</span><span class="ei">✏️</span>
+          </span>
+        </div>
+        <div class="income-row">
+          <span class="income-label">Other Income</span>
+          <span class="edit-tap" onclick="openIncomeFieldModal(${idx},'other')">
+            <span class="income-value">KES ${fmt(m.other)}</span><span class="ei">✏️</span>
+          </span>
+        </div>
+        <div class="income-row" style="border-top:1px solid var(--gold);margin-top:6px;padding-top:6px">
+          <span style="font-weight:600">Total</span>
+          <span style="font-weight:700;color:var(--gold)">KES ${fmt(total)}</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="action-btn" style="flex:1" onclick="openEditMonthModal(${idx})">Edit All</button>
+          <button class="action-btn danger" style="flex:1" onclick="deleteMonth(${idx})">Delete Month</button>
+        </div>
+      </div>`;
+    container.appendChild(d);
+  });
+}
+
+function toggleMonth(idx){
+  const b=document.getElementById('mb-'+idx);
+  b.style.display = b.style.display==='none' ? 'block' : 'none';
+}
+
+function renderIncomeCategoryChart(){
+  const t={bondCoupon:0,dividends:0,mmf:0,other:0};
+  portfolio.incomeMonths.forEach(m=>{t.bondCoupon+=m.bondCoupon;t.dividends+=m.dividends;t.mmf+=m.mmf;t.other+=m.other;});
+  dc('incCat');
+  charts['incCat']=new Chart(document.getElementById('incomeCategoryChart'),{
+    type:'doughnut',
+    data:{
+      labels:['Bond Coupons','Dividends','MMF','Other'],
+      datasets:[{data:[t.bondCoupon,t.dividends,t.mmf,t.other],backgroundColor:['#3498db','#c9a84c','#2ecc71','#9b59b6'],borderColor:'#0f2040',borderWidth:3,hoverOffset:8}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:'#8a9bb5',font:{size:11},padding:10}},tooltip:{callbacks:{label:c=>' KES '+fmt(c.raw)}}}}
+  });
+}
+
+// Single-field income edit
+let _incIdx=null, _incField=null;
+const FLABELS={bondCoupon:'Bond Coupons',dividends:'Dividends',mmf:'MMF Interest',other:'Other Income'};
+function openIncomeFieldModal(idx,field){
+  _incIdx=idx; _incField=field;
+  const m=portfolio.incomeMonths[idx];
+  showModal('Edit '+FLABELS[field], m.month,
+    `<div class="form-group"><label class="form-label">Amount (KES)</label><input class="form-input" type="number" id="f-incamt" value="${m[field]||0}"></div>
+    ${field==='dividends'?`<div class="form-group"><label class="form-label">Notes / Source</label><input class="form-input" id="f-divnotes" value="${m.divNotes||''}" placeholder="e.g. SCBK Final FY2024"></div>`:''}`,
+    [{label:'Cancel',cls:'btn-secondary',fn:'closeModal()'},{label:'Save',cls:'btn-primary',fn:'saveIncomeField()'}]
+  );
+}
+function saveIncomeField(){
+  portfolio.incomeMonths[_incIdx][_incField] = parseFloat(document.getElementById('f-incamt').value)||0;
+  if(_incField==='dividends'){
+    const el=document.getElementById('f-divnotes');
+    if(el) portfolio.incomeMonths[_incIdx].divNotes = el.value.trim();
+  }
+  saveData(); closeModal(); renderIncomeTracker(); renderIncomeCategoryChart(); renderOverview();
+}
+
+// Edit full month
+let _editMonthIdx=null;
+function openEditMonthModal(idx){
+  _editMonthIdx=idx;
+  const m=portfolio.incomeMonths[idx];
+  showModal('Edit Month', 'Update all values for '+m.month,
+    `<div class="form-group"><label class="form-label">Month Label</label><input class="form-input" id="f-mmonth" value="${m.month}"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Bond Coupons</label><input class="form-input" type="number" id="f-mbc" value="${m.bondCoupon}"></div>
+      <div class="form-group"><label class="form-label">Dividends</label><input class="form-input" type="number" id="f-mdiv" value="${m.dividends}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">MMF Interest</label><input class="form-input" type="number" id="f-mmmf" value="${m.mmf}"></div>
+      <div class="form-group"><label class="form-label">Other</label><input class="form-input" type="number" id="f-moth" value="${m.other}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Dividend Notes</label><input class="form-input" id="f-mdn" value="${m.divNotes||''}" placeholder="e.g. SCBK Final FY2024"></div>`,
+    [{label:'Cancel',cls:'btn-secondary',fn:'closeModal()'},{label:'Save',cls:'btn-primary',fn:'saveFullMonth()'}]
+  );
+}
+function saveFullMonth(){
+  const m=portfolio.incomeMonths[_editMonthIdx];
+  m.month      = document.getElementById('f-mmonth').value.trim()||m.month;
+  m.bondCoupon = parseFloat(document.getElementById('f-mbc').value)||0;
+  m.dividends  = parseFloat(document.getElementById('f-mdiv').value)||0;
+  m.mmf        = parseFloat(document.getElementById('f-mmmf').value)||0;
+  m.other      = parseFloat(document.getElementById('f-moth').value)||0;
+  m.divNotes   = document.getElementById('f-mdn').value.trim();
+  saveData(); closeModal(); renderIncomeTracker(); renderIncomeCategoryChart(); renderOverview();
+}
+function deleteMonth(idx){
+  if(!confirm('Delete '+portfolio.incomeMonths[idx].month+'?')) return;
+  portfolio.incomeMonths.splice(idx,1);
+  saveData(); closeModal(); renderIncomeTracker(); renderIncomeCategoryChart(); renderOverview();
+}
+
+// Add month
+function openAddMonthModal(){
+  _editMonthIdx=null;
+  showModal('Add Month', 'Record income for a new month',
+    `<div class="form-group"><label class="form-label">Month Label</label><input class="form-input" id="f-mmonth" placeholder="e.g. Jan 2026"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Bond Coupons</label><input class="form-input" type="number" id="f-mbc" value="0"></div>
+      <div class="form-group"><label class="form-label">Dividends</label><input class="form-input" type="number" id="f-mdiv" value="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">MMF Interest</label><input class="form-input" type="number" id="f-mmmf" value="0"></div>
+      <div class="form-group"><label class="form-label">Other</label><input class="form-input" type="number" id="f-moth" value="0"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Dividend Notes</label><input class="form-input" id="f-mdn" placeholder="e.g. SCBK Final FY2024"></div>`,
+    [{label:'Cancel',cls:'btn-secondary',fn:'closeModal()'},{label:'Add',cls:'btn-primary',fn:'addMonth()'}]
+  );
+}
+function addMonth(){
+  const label=document.getElementById('f-mmonth').value.trim();
+  if(!label) return;
+  portfolio.incomeMonths.push({
+    month:      label,
+    bondCoupon: parseFloat(document.getElementById('f-mbc').value)||0,
+    dividends:  parseFloat(document.getElementById('f-mdiv').value)||0,
+    mmf:        parseFloat(document.getElementById('f-mmmf').value)||0,
+    other:      parseFloat(document.getElementById('f-moth').value)||0,
+    divNotes:   document.getElementById('f-mdn').value.trim(),
+  });
+  saveData(); closeModal(); renderIncomeTracker(); renderIncomeCategoryChart(); renderOverview();
+}
+
+// ═══════════════════════════════ MODAL ENGINE ══════════════════════════════
+function showModal(title, sub, bodyHTML, actions){
+  document.getElementById('mTitle').textContent = title;
+  document.getElementById('mSub').textContent   = sub;
+  document.getElementById('mBody').innerHTML    = bodyHTML;
+  const actEl = document.getElementById('mActions');
+  actEl.innerHTML='';
+  actions.forEach(a=>{
+    const btn=document.createElement('button');
+    btn.className='btn '+a.cls;
+    btn.textContent=a.label;
+    btn.setAttribute('onclick',a.fn);
+    actEl.appendChild(btn);
+  });
+  document.getElementById('mainModal').classList.add('open');
+  // Focus first text input
+  setTimeout(()=>{ const fi=document.querySelector('#mBody .form-input:not([readonly])'); if(fi) fi.focus(); },100);
+}
+function closeModal(){
+  document.getElementById('mainModal').classList.remove('open');
+  _editEqIdx=null; _editEtfIdx=null; _editBondIdx=null; _incIdx=null; _editMonthIdx=null;
+}
+function handleOverlayClick(e){
+  if(e.target===document.getElementById('mainModal')) closeModal();
+}
+
+// ═══════════════════════════════ INIT ════════════════════════════════════
+function init(){
+  calcEquities(); calcEtfs();
+  renderOverview(); renderEquities(); renderEtfs(); renderBonds(); renderIncomeTracker();
+  renderOverviewCharts();
+}
+init();
+</script>
+</body>
+</html>
